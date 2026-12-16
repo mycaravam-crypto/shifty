@@ -2082,7 +2082,9 @@ What's built:
   filter (`Api/OpenApi/RecordParameterValidationSchemaFilter`) because Swashbuckle ignores
   `[MaxLength]`/`[Range]`/`[Required]` on positional record parameters (every limit was missing
   from the spec), `SupportNonNullableReferenceTypes()`, `MapType<uint>` (Swashbuckle labels
-  `uint` RowVersion as int32, which firewizz enforces), and bounds on the few request fields
+  `uint` RowVersion as int32, which firewizz enforces), `ApiKeyHeaderOperationFilter` (declares
+  the optional `X-Api-Key` header on every operation whose policy accepts the API-key scheme —
+  firewizz blocks undeclared headers even in observe mode), and bounds on the few request fields
   that had none (login email/password, employee email, ShiftType color, the list bodies,
   `HoursDelta`). Frontend: both silent-refresh calls now send no body instead of `{}` —
   firewizz blocks a body on an endpoint that declares none, which would have logged everyone

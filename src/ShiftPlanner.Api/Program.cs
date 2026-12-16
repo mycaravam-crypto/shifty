@@ -159,6 +159,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = "integer", Format = "int64", Minimum = 0, Maximum = uint.MaxValue,
     });
     options.SchemaFilter<ShiftPlanner.Api.OpenApi.RecordParameterValidationSchemaFilter>();
+    options.OperationFilter<ShiftPlanner.Api.OpenApi.ApiKeyHeaderOperationFilter>();
 });
 
 var app = builder.Build();
