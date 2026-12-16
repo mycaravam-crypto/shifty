@@ -146,7 +146,21 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+// The generated spec is also the Firewizz request policy (deploy/firewizz/openapi.json):
+// non-nullable strings must not be published as nullable, and record-parameter validation
+// limits must reach the schema (Swashbuckle alone only reads property attributes).
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SupportNonNullableReferenceTypes();
+    // Swashbuckle labels uint (ShiftAssignment.RowVersion, Postgres xmin) as int32, whose range
+    // Firewizz enforces: rowVersions past 2^31 would be blocked. Publish its real range instead.
+    options.MapType<uint>(() => new Microsoft.OpenApi.Models.OpenApiSchema
+    {
+        Type = "integer", Format = "int64", Minimum = 0, Maximum = uint.MaxValue,
+    });
+    options.SchemaFilter<ShiftPlanner.Api.OpenApi.RecordParameterValidationSchemaFilter>();
+    options.OperationFilter<ShiftPlanner.Api.OpenApi.ApiKeyHeaderOperationFilter>();
+});
 
 var app = builder.Build();
 

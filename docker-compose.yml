@@ -8,6 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [data]
 
   api:
     build:
@@ -22,6 +23,28 @@ services:
       Jwt__Issuer: ShiftPlanner
       Jwt__Audience: ShiftPlanner
       Cors__FrontendOrigin: https://${SHIFTPLANNER_DOMAIN}
+    # Reachable only through firewizz (protected) and reaching only the database (data); both
+    # networks are internal, so the api has no direct route from web and no outbound internet.
+    networks: [protected, data]
+
+  # Request firewall between web (Caddy) and api: forwards only requests that match
+  # deploy/firewizz/openapi.json, the spec generated from the API code. See
+  # https://github.com/mycaravam-crypto/firewizz/blob/main/docs/INTEGRATION.md
+  firewizz:
+    # No published release image yet: built from a pinned firewizz commit. Bump the SHA to update.
+    build:
+      context: https://github.com/mycaravam-crypto/firewizz.git#65524fa57182c320eae43c5a762fc7320d98bbec
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      # Directory mount, so a policy replaced by rename is visible to a SIGHUP reload.
+      - ./deploy/firewizz:/etc/firewizz:ro
+    networks: [firewall, protected]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
 
   web:
     build:
@@ -29,9 +52,18 @@ services:
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
     depends_on:
-      - api
+      - firewizz
     ports:
       - "127.0.0.1:8090:80"
+    networks: [default, firewall]
+
+networks:
+  firewall:
+    internal: true
+  protected:
+    internal: true
+  data:
+    internal: true
 
 volumes:
   pgdata:

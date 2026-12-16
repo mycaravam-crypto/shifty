@@ -1,0 +1,11 @@
+# Firewizz request firewall in front of the api container (docker-compose.yml).
+# The policy is generated from the API code (see FirewizzPolicyTests); never hand-edit it.
+listen = "0.0.0.0:8080"
+upstream = "http://api:8080"
+policy = "openapi.json"
+# Rollout (learning mode): observe forwards every request unchanged and logs what enforce
+# would block as would_block, with the reason. Only transport-level problems (framing,
+# size and time limits) are blocked. Switch to "enforce" (or remove the line) once the
+# logs show no would_block for real traffic. Enforce also stops forwarding browser
+# metadata (User-Agent, Referer, Accept-Language, Sec-*); the API reads none of it.
+mode = "observe"

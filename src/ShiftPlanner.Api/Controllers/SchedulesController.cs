@@ -46,7 +46,7 @@ public record AutoFillProposalDto(
     List<SuggestionReason> Reasons);
 
 public record AutoFillCommitItem(Guid EmployeeId, Guid ShiftTypeId, DateOnly Date);
-public record AutoFillCommitRequest(List<AutoFillCommitItem> Assignments);
+public record AutoFillCommitRequest([MaxLength(1000)] List<AutoFillCommitItem> Assignments);
 
 public record CopyMonthRequest(
     [Required, MaxLength(200)] string TargetName, DateOnly TargetStartDate, DateOnly TargetEndDate);
