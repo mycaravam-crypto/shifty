@@ -2084,14 +2084,17 @@ What's built:
   from the spec), `SupportNonNullableReferenceTypes()`, `MapType<uint>` (Swashbuckle labels
   `uint` RowVersion as int32, which firewizz enforces), `ApiKeyHeaderOperationFilter` (declares
   the optional `X-Api-Key` header on every operation whose policy accepts the API-key scheme —
-  firewizz blocks undeclared headers even in observe mode), and bounds on the few request fields
+  firewizz blocks undeclared headers in enforce mode), and bounds on the few request fields
   that had none (login email/password, employee email, ShiftType color, the list bodies,
   `HoursDelta`). Frontend: both silent-refresh calls now send no body instead of `{}` —
   firewizz blocks a body on an endpoint that declares none, which would have logged everyone
-  out every 15 minutes. `deploy/firewizz/firewizz.toml` starts in `mode = "observe"`: body
-  schema violations are forwarded and logged `would_block`; unknown routes, parameters, headers
-  and media types are blocked even then. Switch to `enforce` once `docker compose logs firewizz`
-  shows no `would_block` for real traffic. Verified: unit 324/324, integration 18/18, lint/build
+  out every 15 minutes once enforced. `deploy/firewizz/firewizz.toml` starts in
+  `mode = "observe"`, which since firewizz #35 is a full learning mode: every request is
+  forwarded unchanged and anything enforce would block is logged `would_block` with its reason
+  (only transport-level framing/size/time problems are still blocked). Switch to `enforce` once
+  `docker compose logs firewizz` shows no `would_block` for real traffic; enforce also stops
+  forwarding browser metadata headers (User-Agent, Referer, Accept-Language, Sec-*, firewizz
+  #40), none of which the API reads. Verified: unit 324/324, integration 18/18, lint/build
   clean, the pinned image built and `check`ed locally exactly like CI, and the whole stack run
   end-to-end under a separate Compose project (login, silent refresh, reads/writes, filters
   through Caddy→firewizz→api; unknown route/oversized field/injected query value blocked or

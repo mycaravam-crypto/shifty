@@ -33,7 +33,7 @@ services:
   firewizz:
     # No published release image yet: built from a pinned firewizz commit. Bump the SHA to update.
     build:
-      context: https://github.com/mycaravam-crypto/firewizz.git#a36c1d20b1d4b71983b7edd09bb13b03f06df84a
+      context: https://github.com/mycaravam-crypto/firewizz.git#65524fa57182c320eae43c5a762fc7320d98bbec
     restart: unless-stopped
     depends_on:
       - api
