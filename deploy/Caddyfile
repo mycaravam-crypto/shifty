@@ -19,8 +19,10 @@
 # so it's only reachable through the host Caddy, never directly.
 
 :80 {
+	# API requests go through the firewizz request firewall (docker-compose.yml), never
+	# straight to the api container, which isn't on this container's networks at all.
 	handle /api/* {
-		reverse_proxy api:8080
+		reverse_proxy firewizz:8080
 	}
 
 	handle {

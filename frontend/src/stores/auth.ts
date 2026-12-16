@@ -64,7 +64,8 @@ export const useAuthStore = defineStore('auth', {
     // Attempts to exchange the httpOnly refresh cookie for an access token, e.g. on page load.
     async tryRefresh() {
       try {
-        const res = await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true })
+        // No body: the endpoint declares none, and Firewizz blocks unexpected request bodies.
+        const res = await axios.post('/api/v1/auth/refresh', undefined, { withCredentials: true })
         this.setAccessToken(res.data.accessToken)
       } catch {
         this.setAccessToken(null)

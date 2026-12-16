@@ -45,6 +45,7 @@ echo "Syncing repo to $HOST:$REMOTE_PATH ..."
 rsync -avz --delete \
   --exclude .git --exclude .env --exclude 'bin' --exclude 'obj' \
   --exclude 'node_modules' --exclude 'dist' \
+  --exclude docker-compose.override.yml \
   ./ "$HOST:$REMOTE_PATH/"
 
 echo "Building and starting containers ..."

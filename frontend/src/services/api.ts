@@ -21,8 +21,9 @@ api.interceptors.response.use(
     const original = error.config
     if (error.response?.status === 401 && !original._retried) {
       original._retried = true
+      // No body: the endpoint declares none, and Firewizz blocks unexpected request bodies.
       refreshing ??= axios
-        .post('/api/v1/auth/refresh', {}, { withCredentials: true })
+        .post('/api/v1/auth/refresh', undefined, { withCredentials: true })
         .catch((err) => {
           auth.setAccessToken(null)
           throw err

@@ -33,6 +33,17 @@ jobs:
       - name: Integration tests
         run: dotnet test src/ShiftPlanner.IntegrationTests/ShiftPlanner.IntegrationTests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
 
+  firewizz-policy:
+    # The firewizz container refuses to start on a policy it can't compile, which would take every
+    # /api route down on deploy. Build the exact image docker-compose.yml pins and run its offline
+    # check against the committed policy (FirewizzPolicyTests already guards that it's current).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build firewizz (pinned in docker-compose.yml)
+        run: docker compose build firewizz
+      - name: Check deploy/firewizz policy
+        run: docker compose run --rm --no-deps firewizz check
   frontend:
     runs-on: ubuntu-latest
     defaults:

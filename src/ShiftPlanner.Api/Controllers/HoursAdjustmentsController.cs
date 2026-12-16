@@ -11,9 +11,9 @@ namespace ShiftPlanner.Api.Controllers;
 public record HoursAdjustmentDto(
     Guid Id, Guid EmployeeId, DateOnly Date, decimal HoursDelta, string Reason, string CreatedBy, DateTimeOffset CreatedAt);
 
-public record CreateHoursAdjustmentRequest(DateOnly Date, decimal HoursDelta, [Required, MaxLength(1000)] string Reason);
+public record CreateHoursAdjustmentRequest(DateOnly Date, [Range(-1000, 1000)] decimal HoursDelta, [Required, MaxLength(1000)] string Reason);
 
-public record UpdateHoursAdjustmentRequest(DateOnly Date, decimal HoursDelta, [Required, MaxLength(1000)] string Reason);
+public record UpdateHoursAdjustmentRequest(DateOnly Date, [Range(-1000, 1000)] decimal HoursDelta, [Required, MaxLength(1000)] string Reason);
 
 // issue #165: a manual correction to an employee's Ist/Soll balance, always carrying a reason —
 // see HoursAdjustment. Gated by AdminWrite rather than ManagerWrite (the policy Absence/Contract

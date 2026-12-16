@@ -14,7 +14,7 @@ public record CreateEmployeeRequest(
     [Required, MaxLength(50)] string PersonnelNumber,
     [Required, MaxLength(100)] string FirstName,
     [Required, MaxLength(100)] string LastName,
-    [EmailAddress] string? Email,
+    [EmailAddress, MaxLength(254)] string? Email,
     [MaxLength(50)] string? PhoneNumber,
     Guid? TeamId);
 
@@ -22,7 +22,7 @@ public record UpdateEmployeeRequest(
     [Required, MaxLength(50)] string PersonnelNumber,
     [Required, MaxLength(100)] string FirstName,
     [Required, MaxLength(100)] string LastName,
-    [EmailAddress] string? Email,
+    [EmailAddress, MaxLength(254)] string? Email,
     [MaxLength(50)] string? PhoneNumber,
     bool Active,
     Guid? TeamId);
@@ -40,7 +40,7 @@ public record HoursReportDto(
 
 public record ShiftTypePreferenceDto(Guid ShiftTypeId, PreferenceLevel Level);
 public record WeekdayPreferenceDto(DayOfWeek DayOfWeek, PreferenceLevel Level);
-public record SetEligibleShiftTypesRequest(List<Guid> ShiftTypeIds);
+public record SetEligibleShiftTypesRequest([MaxLength(1000)] List<Guid> ShiftTypeIds);
 
 [ApiController]
 [Route("api/employees")]
@@ -304,7 +304,7 @@ public class EmployeesController(ApplicationDbContext db) : ControllerBase
 
     [HttpPut("{id:guid}/shift-type-preferences")]
     [Authorize(Policy = "ManagerWrite")]
-    public async Task<IActionResult> SetShiftTypePreferences(Guid id, List<ShiftTypePreferenceDto> preferences)
+    public async Task<IActionResult> SetShiftTypePreferences(Guid id, [MaxLength(1000)] List<ShiftTypePreferenceDto> preferences)
     {
         if (!await db.Employees.AnyAsync(e => e.Id == id))
             return NotFound();
@@ -340,7 +340,7 @@ public class EmployeesController(ApplicationDbContext db) : ControllerBase
 
     [HttpPut("{id:guid}/weekday-preferences")]
     [Authorize(Policy = "ManagerWrite")]
-    public async Task<IActionResult> SetWeekdayPreferences(Guid id, List<WeekdayPreferenceDto> preferences)
+    public async Task<IActionResult> SetWeekdayPreferences(Guid id, [MaxLength(7)] List<WeekdayPreferenceDto> preferences)
     {
         if (!await db.Employees.AnyAsync(e => e.Id == id))
             return NotFound();

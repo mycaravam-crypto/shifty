@@ -1,0 +1,9 @@
+# Firewizz request firewall in front of the api container (docker-compose.yml).
+# The policy is generated from the API code (see FirewizzPolicyTests); never hand-edit it.
+listen = "0.0.0.0:8080"
+upstream = "http://api:8080"
+policy = "openapi.json"
+# Rollout: observe forwards body schema violations and logs them as would_block. Unknown
+# routes, parameters, headers and media types are blocked even in observe mode.
+# Switch to "enforce" (or remove the line) once the logs show no would_block for real traffic.
+mode = "observe"

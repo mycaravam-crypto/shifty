@@ -2061,8 +2061,39 @@ What's built:
   employee's "Abwesend" badge renders (and doesn't on a non-absent one), and drag-to-create
   still round-trips the correct `POST` body with the hints present — no console errors beyond
   the pre-existing benign 401.
-- **Docker/deploy**: `docker-compose.yml` (db/api/web) validated with `docker compose config`,
+- **Docker/deploy**: `docker-compose.yml` (db/api/firewizz/web) validated with `docker compose config`,
   never actually deployed. No `.env` exists anywhere yet (only `.env.example`).
+- **Firewizz request firewall** (no issue filed, requested directly; first real
+  [firewizz](https://github.com/mycaravam-crypto/firewizz) integration, its issue #24) — a
+  `firewizz` service now sits between `web` (Caddy, `deploy/Caddyfile`'s `/api/*` handler now
+  points at `firewizz:8080`) and `api`, forwarding only requests that match an OpenAPI
+  allowlist. Networks: `web` on `default`+`firewall`, `firewizz` on `firewall`+`protected`,
+  `api` on `protected`+`data`, `db` on `data` — the last three are `internal: true`, so `web`
+  can't reach `api`/`db` at all (not even DNS), and `api`/`db` have no outbound internet
+  (`api` makes no outbound calls). No firewizz release image exists yet, so Compose builds it
+  from a pinned firewizz commit (Git URL build context); bump the SHA there to update.
+  **The policy is the Swagger spec**, committed as `deploy/firewizz/openapi.json` and never
+  hand-edited: `IntegrationTests/FirewizzPolicyTests` regenerates it from `ISwaggerProvider`
+  (no DB needed) and fails when it's stale — regenerate with
+  `UPDATE_FIREWIZZ_POLICY=1 dotnet test src/ShiftPlanner.IntegrationTests --filter FirewizzPolicy`.
+  Build.yml's `firewizz-policy` job builds the pinned image and runs its offline `check` on the
+  committed policy, since firewizz refuses to start on a policy it can't compile (every `/api`
+  route would be down after the deploy). Making the spec usable as a policy needed: a schema
+  filter (`Api/OpenApi/RecordParameterValidationSchemaFilter`) because Swashbuckle ignores
+  `[MaxLength]`/`[Range]`/`[Required]` on positional record parameters (every limit was missing
+  from the spec), `SupportNonNullableReferenceTypes()`, `MapType<uint>` (Swashbuckle labels
+  `uint` RowVersion as int32, which firewizz enforces), and bounds on the few request fields
+  that had none (login email/password, employee email, ShiftType color, the list bodies,
+  `HoursDelta`). Frontend: both silent-refresh calls now send no body instead of `{}` —
+  firewizz blocks a body on an endpoint that declares none, which would have logged everyone
+  out every 15 minutes. `deploy/firewizz/firewizz.toml` starts in `mode = "observe"`: body
+  schema violations are forwarded and logged `would_block`; unknown routes, parameters, headers
+  and media types are blocked even then. Switch to `enforce` once `docker compose logs firewizz`
+  shows no `would_block` for real traffic. Verified: unit 324/324, integration 18/18, lint/build
+  clean, the pinned image built and `check`ed locally exactly like CI, and the whole stack run
+  end-to-end under a separate Compose project (login, silent refresh, reads/writes, filters
+  through Caddy→firewizz→api; unknown route/oversized field/injected query value blocked or
+  flagged; `web` → `api`/`db` unreachable). Not deployed.
 - **Versioning**: same scheme as vanspace3d. `frontend/package.json`'s `version` is shown
   subtly in the app UI (`App.vue`, bottom-right corner) and gets bumped (patch) + committed
   by [deploy/deploy.sh](deploy/deploy.sh) on every deploy — not yet exercised since the
@@ -2084,10 +2115,12 @@ docker compose up -d api
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
-The `api` service in `docker-compose.yml` has no host port mapping (only the prod `web`
-container talks to it internally) — add an untracked `docker-compose.override.yml` (see
-`.gitignore`) exposing `api`'s 8080 to a free host port, and point `frontend/vite.config.ts`'s
-proxy at that same port. Both currently assume **8081** on this machine (8080 was already
+The `api` service in `docker-compose.yml` has no host port mapping (only firewizz talks to it,
+over internal networks) — add an untracked `docker-compose.override.yml` (see `.gitignore`)
+exposing `api`'s 8080 to a free host port **and adding `api` to the `default` network**
+(`networks: [default, protected, data]` — a container only on internal networks can't publish
+ports), and point `frontend/vite.config.ts`'s proxy at that same port. `deploy.sh` excludes this
+file from the rsync, so it never reaches the server and can't open a firewizz bypass there. Both currently assume **8081** on this machine (8080 was already
 taken by an unrelated container) — adjust if that's not your situation.
 
 Backend build/test only:

@@ -16,7 +16,7 @@ public record CreateShiftTypeRequest(
     TimeOnly StartTime,
     TimeOnly EndTime,
     [Range(0, 480)] int BreakMinutes,
-    [Required] string Color,
+    [Required, MaxLength(32)] string Color,
     [Range(1, 1000)] int? MinStaffing = null,
     [Range(1, 1000)] int? MaxStaffing = null,
     bool EndsNextDay = false);
@@ -26,7 +26,7 @@ public record UpdateShiftTypeRequest(
     TimeOnly StartTime,
     TimeOnly EndTime,
     [Range(0, 480)] int BreakMinutes,
-    [Required] string Color,
+    [Required, MaxLength(32)] string Color,
     bool Active,
     [Range(1, 1000)] int? MinStaffing = null,
     [Range(1, 1000)] int? MaxStaffing = null,

@@ -12,7 +12,7 @@ using ShiftPlanner.Infrastructure.Persistence;
 
 namespace ShiftPlanner.Api.Controllers;
 
-public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
+public record LoginRequest([Required, EmailAddress, MaxLength(254)] string Email, [Required, MaxLength(1000)] string Password);
 
 public record AccessTokenResponse(string AccessToken);
 
